@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COBRA Continuation Cost Planner — demo</title>
+<style>
+  :root{--ink:#16130e;--red:#c8102e;--cream:#f6f4ef;--line:#ddd6c9}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:28px 20px} header h1{margin:0;font-size:30px}
+  header p{margin:6px 0 0;opacity:.85} main{max-width:980px;margin:0 auto;padding:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px} @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+  label{display:block;font-weight:600;margin:12px 0 4px} input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px}
+  input:focus,select:focus,button:focus{outline:3px solid var(--red);outline-offset:2px}
+  button{background:var(--red);color:#fff;border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;margin-top:16px}
+  table{width:100%;border-collapse:collapse;margin-top:10px} th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+  .big{font-size:26px;font-weight:800} .note{font-size:13px;opacity:.75}
+</style>
+</head>
+<body>
+<header>
+  <h1>COBRA Continuation Cost Planner</h1>
+  <p>Demo interface with sample data — by Venkata Lakshmi Kothapalli, Full Stack Developer (United States)</p>
+</header>
+<main>
+  <div class="grid">
+    <section aria-labelledby="inputs-h">
+      <h2 id="inputs-h">Your situation</h2>
+      <form id="f">
+        <label for="emp">What you paid monthly ($)</label><input id="emp" type="number" value="220" min="0">
+        <label for="er">What your employer paid monthly ($)</label><input id="er" type="number" value="680" min="0">
+        <label for="event">Qualifying event</label>
+        <select id="event">
+          <option value="job-loss">Job loss / termination (18 mo max)</option>
+          <option value="reduced-hours">Reduction in hours (18 mo max)</option>
+          <option value="divorce">Divorce / legal separation (36 mo max)</option>
+          <option value="dependent-aging-out">Dependent aging out (36 mo max)</option>
+          <option value="employee-death">Death of covered employee (36 mo max)</option>
+        </select>
+        <label for="months">Months of coverage needed</label><input id="months" type="number" value="9" min="1" max="36">
+        <label for="mkt">Marketplace plan premium ($/month)</label><input id="mkt" type="number" value="540" min="0">
+        <label for="cded">Deductible still owed on current plan ($)</label><input id="cded" type="number" value="400" min="0">
+        <label for="mded">New marketplace deductible ($)</label><input id="mded" type="number" value="3000" min="0">
+        <label for="care">Expected remaining care costs ($)</label><input id="care" type="number" value="2500" min="0">
+        <label for="loss">Coverage loss date</label><input id="loss" type="date" value="2026-12-31">
+        <button type="submit">Compare COBRA vs marketplace</button>
+      </form>
+      <p class="note">Sample data only; illustrative COBRA concepts, not legal or benefits advice.</p>
+    </section>
+    <section aria-labelledby="results-h">
+      <h2 id="results-h">Comparison</h2>
+      <div id="out" aria-live="polite"><p>Press compare to run the analysis.</p></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => "$" + Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+document.getElementById("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const body = {
+    employeeMonthlyPremium:+$("emp").value, employerMonthlyContribution:+$("er").value,
+    qualifyingEvent:$("event").value, monthsNeeded:+$("months").value,
+    marketplaceMonthlyPremium:+$("mkt").value, cobraDeductibleRemaining:+$("cded").value,
+    marketplaceDeductible:+$("mded").value, expectedCareSpend:+$("care").value,
+    coverageLossDate:$("loss").value
+  };
+  const res = await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) { $("out").innerHTML = "<p>Please check: " + Object.values(data.fields||{}).join("; ") + "</p>"; return; }
+  const a = data.analysis;
+  $("out").innerHTML =
+    '<p class="big">COBRA: ' + money(a.cobraMonthlyPremium) + '/month</p>' +
+    '<p>That is 102% of the ' + money(a.fullMonthlyCost) + ' full cost' +
+    (a.stickerShockMultiple ? ' — ' + a.stickerShockMultiple + '× what you used to pay.' : '.') + '</p>' +
+    '<table><caption>Total cost over ' + a.monthsCovered + ' month(s)</caption>' +
+    '<tr><th></th><th>Premiums</th><th>Out of pocket</th><th>Total</th></tr>' +
+    '<tr><th>COBRA</th><td>' + money(a.cobra.premiumTotal) + '</td><td>' + money(a.cobra.outOfPocket) + '</td><td><strong>' + money(a.cobra.total) + '</strong></td></tr>' +
+    '<tr><th>Marketplace</th><td>' + money(a.marketplace.premiumTotal) + '</td><td>' + money(a.marketplace.outOfPocket) + '</td><td><strong>' + money(a.marketplace.total) + '</strong></td></tr></table>' +
+    '<p>Deductible-reset cost of switching: <strong>' + money(a.deductibleResetCost) + '</strong>' +
+    (a.breakEvenMonths ? '; premium savings repay it after ~' + a.breakEvenMonths + ' month(s).' : '.') + '</p>' +
+    '<p>Elect COBRA by <strong>' + a.timeline.electionDeadline + '</strong>; first payment by ' + a.timeline.firstPaymentDeadline + '.</p>' +
+    '<ul>' + a.actions.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+});
+</script>
+</body>
+</html>
