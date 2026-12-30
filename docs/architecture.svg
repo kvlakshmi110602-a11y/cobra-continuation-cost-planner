@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520" role="img" aria-label="COBRA planner architecture flowchart">
+  <rect width="760" height="520" fill="#f6f4ef"/>
+  <text x="380" y="36" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="#16130e">COBRA Continuation Cost Planner</text>
+  <g font-family="sans-serif" font-size="15" fill="#16130e">
+    <rect x="180" y="60" width="400" height="48" rx="10" fill="#ffffff" stroke="#c8102e" stroke-width="2"/>
+    <text x="380" y="89" text-anchor="middle">Accessible form: premiums, event, months, deductibles</text>
+    <rect x="230" y="138" width="300" height="44" rx="10" fill="#ffffff" stroke="#16130e"/>
+    <text x="380" y="165" text-anchor="middle">POST /api/analyze (Node.js REST API)</text>
+    <rect x="180" y="212" width="400" height="44" rx="10" fill="#ffffff" stroke="#16130e"/>
+    <text x="380" y="239" text-anchor="middle">Validate inputs, integer-cents money math</text>
+    <rect x="60" y="286" width="300" height="64" rx="10" fill="#ffffff" stroke="#16130e"/>
+    <text x="210" y="312" text-anchor="middle">COBRA path</text>
+    <text x="210" y="334" text-anchor="middle">102% of full cost, event max months</text>
+    <rect x="400" y="286" width="300" height="64" rx="10" fill="#ffffff" stroke="#16130e"/>
+    <text x="550" y="312" text-anchor="middle">Marketplace path</text>
+    <text x="550" y="334" text-anchor="middle">Premium + fresh deductible reset</text>
+    <rect x="150" y="380" width="460" height="52" rx="10" fill="#16130e"/>
+    <text x="380" y="411" text-anchor="middle" fill="#ffffff">Totals, break-even months, deadlines, actions</text>
+    <rect x="230" y="456" width="300" height="40" rx="10" fill="#ffffff" stroke="#c8102e" stroke-width="2"/>
+    <text x="380" y="481" text-anchor="middle">Saved scenarios API + tests</text>
+  </g>
+  <g stroke="#16130e" stroke-width="2" fill="none">
+    <path d="M380 108 V138"/><path d="M380 182 V212"/>
+    <path d="M300 256 L210 286"/><path d="M460 256 L550 286"/>
+    <path d="M210 350 L320 380"/><path d="M550 350 L440 380"/>
+    <path d="M380 432 V456"/>
+  </g>
+</svg>
